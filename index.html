@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Capoo Có Chuyện Muốn Nói 🐱💙</title>
+    <!-- Sử dụng Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font chữ dễ thương -->
+    <link href="https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Mali', cursive;
+            background-color: #ffe4e6; /* Nền hồng nhạt */
+            overflow: hidden; /* Ẩn thanh cuộn */
+            touch-action: manipulation;
+        }
+
+        /* Nền mây trôi */
+        .clouds {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M 20 50 Q 30 30 50 40 Q 70 30 80 50 Q 90 70 50 70 Q 10 70 20 50 Z" fill="white" opacity="0.4"/></svg>') repeat;
+            background-size: 150px 150px;
+            animation: drift 40s linear infinite;
+        }
+
+        @keyframes drift {
+            from { background-position: 0 0; }
+            to { background-position: 1000px 500px; }
+        }
+
+        /* Hiệu ứng nổi bồng bềnh cho Capoo */
+        .float {
+            animation: floating 3s ease-in-out infinite;
+        }
+
+        @keyframes floating {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+            100% { transform: translateY(0px); }
+        }
+
+        /* Màn hình */
+        .screen {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 10;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 1rem;
+        }
+
+        .screen.active {
+            display: flex;
+            animation: fadeIn 0.8s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Popup Box */
+        .popup {
+            background: white;
+            border-radius: 24px;
+            padding: 2rem;
+            box-shadow: 0 10px 25px rgba(255, 105, 135, 0.3);
+            border: 4px solid #fecdd3;
+            max-width: 90%;
+            width: 400px;
+        }
+
+        /* Nút Không đồng ý chạy trốn */
+        #btn-no {
+            position: relative;
+            transition: all 0.2s ease;
+        }
+
+        /* Tim rơi */
+        .heart-fall {
+            position: absolute;
+            top: -10%;
+            font-size: 2rem;
+            animation: fall linear forwards;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        @keyframes fall {
+            to { transform: translateY(110vh) rotate(360deg); }
+        }
+
+        /* Mini Capoo xung quanh (Screen 2) */
+        .mini-capoo {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            opacity: 0;
+        }
+
+        @keyframes popIn {
+            to { opacity: 1; transform: scale(1) rotate(calc(var(--r) * 1deg)); }
+        }
+
+        /* Container chứa Xe Capoo và Nút Không */
+        #car-container {
+            position: absolute;
+            bottom: 20%;
+            right: -200px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 20;
+        }
+
+        #capoo-car {
+            width: 150px;
+            transition: transform 0.2s; /* Chuyển động lật mặt mượt mà */
+        }
+
+        .heart-pulse {
+            animation: heartbeat 1.5s infinite;
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        /* Nút bấm custom */
+        .btn {
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
+            color: #b91c1c;
+            font-weight: bold;
+            padding: 10px 24px;
+            border-radius: 9999px;
+            box-shadow: 0 4px 15px rgba(255, 154, 158, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+            border: 2px solid white;
+        }
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(255, 154, 158, 0.6);
+        }
+        .btn-outline {
+            background: white;
+            color: #b91c1c;
+            border: 2px solid #ff9a9e;
+        }
+    </style>
+</head>
+<body>
+    <!-- Nhạc nền (Sẽ kích hoạt ngay khi tải trang hoặc tương tác đầu tiên) -->
+    <audio id="bgMusic" loop autoplay>
+        <source src="./audio/valentine.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="clouds"></div>
+
+    <!-- Màn hình 1: Mở đầu -->
+    <div id="screen-1" class="screen active">
+        <img src="https://i.pinimg.com/originals/55/17/aa/5517aa7627534d2427e2eda5d72b434f.gif" alt="Capoo" class="w-48 h-48 float mb-6">
+        <div class="popup text-center">
+            <h1 class="text-2xl font-bold text-red-500 mb-4">Capoo có chuyện muốn nói...</h1>
+            <button onclick="nextScreen(2)" class="btn text-lg">Bấm vào đây 💌</button>
+        </div>
+    </div>
+
+    <!-- Màn hình 2: Nhiều Capoo và Trái tim -->
+    <div id="screen-2" class="screen">
+        <div id="mini-capoos-container" class="absolute inset-0 pointer-events-none"></div>
+        <img src="https://i.pinimg.com/originals/6e/04/f2/6e04f21067eb33422e383461fb31a2f3.gif" alt="Capoo Heart" class="w-56 h-56 heart-pulse mb-6 relative z-10">
+        <div class="popup relative z-10 text-center">
+            <h2 class="text-xl font-bold text-red-500 mb-4">Có một người muốn nói điều này với bạn...</h2>
+            <button onclick="nextScreen(3)" class="btn text-lg">Xem thử không? 👀</button>
+        </div>
+    </div>
+
+    <!-- Màn hình 3: Mini Game -->
+    <div id="screen-3" class="screen">
+        <img src="https://media.tenor.com/vXKTHRblaJwAAAAM/capoo-cat.gif" alt="Capoo Think" class="w-48 h-48 float mb-6">
+        <div class="popup text-center w-80">
+            <h2 class="text-xl font-bold text-red-500 mb-6">Bạn đoán xem ai thích bạn? 🤔</h2>
+            <div class="flex flex-col gap-3">
+                <button onclick="wrongAnswer(this)" class="btn btn-outline">Người lạ</button>
+                <button onclick="wrongAnswer(this)" class="btn btn-outline">Bạn thân</button>
+                <button onclick="wrongAnswer(this)" class="btn btn-outline">Một người bí mật</button>
+            </div>
+            <p id="hint-text" class="text-red-500 font-bold mt-4 h-6 opacity-0 transition-opacity duration-300"></p>
+        </div>
+    </div>
+
+    <!-- Màn hình Nâng cấp: Capoo lái xe mang nút Không -->
+    <div id="screen-bonus" class="screen">
+        <div class="popup text-center relative z-30 mb-[20vh]">
+            <p class="text-2xl text-red-500 font-bold mb-6">Bạn có muốn làm người yêu tôi không? 🥰</p>
+            <button id="btn-bonus-yes" class="btn text-lg px-8 py-3">Có 💗</button>
+        </div>
+        
+        <!-- Xe mang theo nút Không -->
+        <div id="car-container">
+            <button id="btn-bonus-no" class="btn btn-outline text-lg mb-[-10px] relative z-10 pointer-events-auto shadow-md">Không 😭</button>
+            <img id="capoo-car" src="https://media.tenor.com/Tub8DUCftGYAAAAj/capoo-go-go.gif" alt="Capoo Car">
+        </div>
+    </div>
+
+    <!-- Màn hình 4: Tỏ tình & Hai nút Đồng ý/Không -->
+    <div id="screen-4" class="screen">
+        <img src="https://i.pinimg.com/originals/6e/04/f2/6e04f21067eb33422e383461fb31a2f3.gif" alt="Capoo Please" class="w-48 h-48 float mb-4">
+        <div class="popup text-center relative">
+            <h1 class="text-2xl font-bold text-pink-500 mb-4 border-b-2 border-pink-200 pb-2">Gửi người dễ thương nhất 💖</h1>
+            <p class="text-lg text-gray-700 mb-2">Anh làm trang web này chỉ để nói rằng...</p>
+            <p class="text-2xl font-bold text-red-500 my-4 heart-pulse">Anh thích em! 🥰</p>
+            <p class="text-gray-700 mb-6">Không biết em có muốn<br>cho anh một cơ hội<br>được quan tâm em nhiều hơn không?</p>
+            
+            <div class="flex justify-center gap-4 relative h-12 items-center">
+                <button id="btn-yes" class="btn text-lg z-20">Đồng ý 💗</button>
+                <button id="btn-no" class="btn btn-outline text-lg absolute right-4 z-20">Không 😭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Màn hình 6: Thành công -->
+    <div id="screen-6" class="screen">
+        <img src="https://i.pinimg.com/originals/a3/c2/d1/a3c2d1f6ce61bf8c57237cbae1229b3a.gif" alt="Capoo Happy" class="w-56 h-56 heart-pulse mb-6">
+        <div class="popup text-center">
+            <h1 class="text-3xl font-bold text-red-500 mb-4">Yayyyyyy 💗</h1>
+            <p class="text-xl text-gray-700 font-bold">Capoo cũng vui lắm luôn!!</p>
+            <p class="text-md text-gray-500 mt-2">Nhắn tin cho anh liền nha 😘</p>
+        </div>
+    </div>
+
+    <script>
+        let musicPlayed = false;
+
+        function playMusic() {
+            if (!musicPlayed) {
+                const bgm = document.getElementById('bgMusic');
+                bgm.volume = 0.5;
+                const playPromise = bgm.play();
+                
+                if (playPromise !== undefined) {
+                    playPromise.then(_ => {
+                        musicPlayed = true; // Phát thành công
+                    }).catch(error => {
+                        console.log("Trình duyệt chặn autoplay, chờ tương tác...");
+                    });
+                }
+            }
+        }
+
+        // Cố gắng bật nhạc ngay khi trang web sẵn sàng
+        window.addEventListener('load', playMusic);
+        
+        // Kích hoạt ngay khi người dùng chạm hoặc click bất cứ đâu trên màn hình lần đầu
+        document.body.addEventListener('click', playMusic, { once: true });
+        document.body.addEventListener('touchstart', playMusic, { once: true });
+
+        // Chuyển màn hình
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(`screen-${id}`).classList.add('active');
+        }
+
+        function nextScreen(id) {
+            playMusic(); // Fallback chắc chắn nhạc bật khi ấn nút
+            
+            if (id === 2) {
+                spawnMiniCapoos();
+            }
+            
+            showScreen(id);
+        }
+
+        // Logic Màn hình 2: Sinh ra các Capoo nhỏ xung quanh
+        function spawnMiniCapoos() {
+            const container = document.getElementById('mini-capoos-container');
+            container.innerHTML = '';
+            
+            // Tất cả các link Capoo hiện có để random
+            const capooUrls = [
+                'https://i.pinimg.com/originals/55/17/aa/5517aa7627534d2427e2eda5d72b434f.gif',
+                'https://i.pinimg.com/originals/6e/04/f2/6e04f21067eb33422e383461fb31a2f3.gif',
+                'https://i.pinimg.com/originals/f1/d7/1e/f1d71e430ad276773f10c53dde68a7c6.gif',
+                'https://i.pinimg.com/originals/6f/d3/43/6fd34383dcc18aa07775bf1f62af2ec1.gif',
+                'https://i.pinimg.com/originals/29/4d/93/294d93123bae16823d7eef3c70ee0c31.gif',
+                'https://i.pinimg.com/originals/ef/20/91/ef20915f2cdafdb22805c2b6ad920af3.gif',
+                'https://media.tenor.com/vXKTHRblaJwAAAAM/capoo-cat.gif',
+                'https://i.pinimg.com/originals/a3/c2/d1/a3c2d1f6ce61bf8c57237cbae1229b3a.gif'
+            ];
+            
+            // Các vị trí rải đều quanh viền màn hình, chừa khoảng trống ở giữa cho chữ
+            const positions = [
+                { top: 10, left: 15 }, { top: 10, left: 50 }, { top: 10, left: 85 },
+                { top: 35, left: 10 }, { top: 35, left: 85 },
+                { top: 65, left: 10 }, { top: 65, left: 85 },
+                { top: 85, left: 15 }, { top: 85, left: 50 }, { top: 85, left: 85 },
+                { top: 20, left: 30 }, { top: 20, left: 70 },
+                { top: 75, left: 30 }, { top: 75, left: 70 }
+            ];
+            
+            positions.forEach(pos => {
+                const img = document.createElement('img');
+                img.src = capooUrls[Math.floor(Math.random() * capooUrls.length)];
+                img.className = 'mini-capoo';
+                
+                // Thêm độ lệch ngẫu nhiên để trông tự nhiên hơn (+- 5%)
+                const finalTop = pos.top + (Math.random() * 10 - 5);
+                const finalLeft = pos.left + (Math.random() * 10 - 5);
+                const rotation = Math.random() * 60 - 30;
+                
+                img.style.top = `${finalTop}%`;
+                img.style.left = `${finalLeft}%`;
+                img.style.setProperty('--r', rotation);
+                
+                container.appendChild(img);
+            });
+        }
+
+        // Logic Màn hình 3: Mini game
+        let wrongCount = 0;
+        function wrongAnswer(btn) {
+            playMusic();
+            const hint = document.getElementById('hint-text');
+            hint.textContent = "Sai rồi! 🤪";
+            hint.style.opacity = 1;
+            
+            // Rung lắc nút
+            btn.style.transform = "translateX(5px)";
+            setTimeout(() => btn.style.transform = "translateX(-5px)", 100);
+            setTimeout(() => btn.style.transform = "translateX(5px)", 200);
+            setTimeout(() => btn.style.transform = "translateX(0)", 300);
+
+            wrongCount++;
+            if (wrongCount >= 1) { // Chỉ cần bấm 1 lần là hiện gợi ý luôn cho nhanh
+                setTimeout(() => {
+                    hint.textContent = "Là người đang gửi trang web này cho bạn đó! 💙";
+                    setTimeout(() => {
+                        startBonusScreen();
+                    }, 2500);
+                }, 1000);
+            }
+        }
+
+        // Logic Màn hình Bonus: Lái xe chở nút "Không"
+        let carPos = -200; 
+        let carSpeed = 4; // Tốc độ di chuyển của xe
+        let carDirection = 1; // 1: sang trái, -1: sang phải
+        let carAnimationFrame;
+        let isBonusActive = false;
+
+        function animateCar() {
+            if (!isBonusActive) return;
+
+            const carContainer = document.getElementById('car-container');
+            const carImg = document.getElementById('capoo-car');
+            const maxRight = window.innerWidth + 50; 
+
+            carPos += carSpeed * carDirection;
+
+            // Kiểm tra va chạm 2 viền màn hình để quay đầu
+            if (carPos > maxRight) {
+                carPos = maxRight;
+                carDirection = -1; // Quay đầu sang phải
+                carImg.style.transform = "scaleX(-1)";
+            } else if (carPos < -200) {
+                carPos = -200;
+                carDirection = 1;  // Quay đầu sang trái
+                carImg.style.transform = "scaleX(1)";
+            }
+
+            carContainer.style.right = carPos + "px";
+
+            carAnimationFrame = requestAnimationFrame(animateCar);
+        }
+
+        function startBonusScreen() {
+            showScreen('bonus');
+            isBonusActive = true;
+            carPos = -200;
+            carDirection = 1;
+            document.getElementById('capoo-car').style.transform = "scaleX(1)";
+            animateCar();
+        }
+
+        // Logic Né nút "Không" trên xe
+        const btnBonusNo = document.getElementById('btn-bonus-no');
+        
+        function dodgeCar(e) {
+            if(e) e.preventDefault(); // Chặn click xuyên trên mobile
+            // Đảo chiều xe ngay lập tức để né người dùng
+            carDirection = carDirection * -1;
+            // Lật mặt Capoo cho khớp hướng chạy
+            document.getElementById('capoo-car').style.transform = `scaleX(${carDirection === 1 ? 1 : -1})`;
+            // Nhảy tới trước một đoạn nhỏ để xe thoát khỏi con trỏ chuột/tay
+            carPos += carSpeed * carDirection * 15; 
+        }
+
+        btnBonusNo.addEventListener('mouseover', dodgeCar);
+        btnBonusNo.addEventListener('touchstart', dodgeCar, {passive: false});
+        btnBonusNo.addEventListener('click', dodgeCar);
+
+        // Nút "Có" ở giữa màn hình
+        const btnBonusYes = document.getElementById('btn-bonus-yes');
+        btnBonusYes.addEventListener('click', () => {
+            isBonusActive = false;
+            cancelAnimationFrame(carAnimationFrame); // Dừng xe lại
+            showScreen(4); // Chuyển sang màn hình tỏ tình chính thức
+        });
+
+        // Logic Nút "Không đồng ý" bỏ chạy (Màn hình 4)
+        const btnNo = document.getElementById('btn-no');
+        const containerPopup = document.querySelector('#screen-4 .popup');
+
+        function moveBtnNo(e) {
+            if (e) e.preventDefault(); // Ngăn chặn hành vi click mặc định
+            // Thay đổi sang fixed để bay lượn khắp màn hình
+            btnNo.style.position = 'fixed';
+            
+            // Tính toán giới hạn màn hình
+            const maxX = window.innerWidth - btnNo.offsetWidth - 20;
+            const maxY = window.innerHeight - btnNo.offsetHeight - 20;
+            
+            const randomX = Math.max(20, Math.floor(Math.random() * maxX));
+            const randomY = Math.max(20, Math.floor(Math.random() * maxY));
+            
+            btnNo.style.left = randomX + 'px';
+            btnNo.style.top = randomY + 'px';
+        }
+
+        btnNo.addEventListener('mouseover', moveBtnNo);
+        btnNo.addEventListener('touchstart', moveBtnNo, { passive: false });
+        btnNo.addEventListener('click', moveBtnNo); // Thêm sự kiện click để bắt chuẩn trên cả mobile
+
+        // Logic Nút "Đồng ý"
+        const btnYes = document.getElementById('btn-yes');
+        btnYes.addEventListener('click', () => {
+            showScreen(6);
+            startHeartRain();
+        });
+
+        // Hiệu ứng Mưa tim
+        function startHeartRain() {
+            const colors = ['#ff9a9e', '#fecfef', '#ffb6b9', '#ff7b54'];
+            const hearts = ['💗', '💖', '💙', '🐱', '✨'];
+            
+            setInterval(() => {
+                const heart = document.createElement('div');
+                heart.className = 'heart-fall';
+                heart.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+                
+                // Vị trí ngang ngẫu nhiên
+                heart.style.left = Math.random() * 100 + 'vw';
+                
+                // Kích thước ngẫu nhiên
+                const size = Math.random() * 1.5 + 1;
+                heart.style.transform = `scale(${size})`;
+                
+                // Thời gian rơi ngẫu nhiên
+                const duration = Math.random() * 3 + 2;
+                heart.style.animationDuration = duration + 's';
+                
+                document.body.appendChild(heart);
+                
+                // Xóa tim sau khi rơi xong
+                setTimeout(() => {
+                    heart.remove();
+                }, duration * 1000);
+            }, 150);
+        }
+    </script>
+</body>
+</html>
